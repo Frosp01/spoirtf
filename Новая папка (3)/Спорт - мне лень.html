@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ff7eb6">
+<title>30 Day Transformation PRO</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+--accent:#ff7eb6;
+--bg:#f4f4f4;
+--card:#ffffff;
+--text:#222;
+}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);transition:.3s}
+.container{max-width:900px;margin:auto;padding:15px}
+.card{background:var(--card);padding:16px;border-radius:16px;box-shadow:0 4px 15px rgba(0,0,0,.08);margin-bottom:15px;animation:fadeIn .4s ease}
+h1,h2{margin:0 0 10px 0}
+button{padding:10px 14px;border:none;border-radius:12px;margin:5px 5px 5px 0;font-size:14px;cursor:pointer;transition:.2s}
+button:hover{transform:scale(1.03)}
+.primary{background:var(--accent);color:white}
+.progress{height:18px;background:#ddd;border-radius:10px;overflow:hidden;margin-top:10px}
+.progress-bar{height:100%;background:var(--accent);width:0%;transition:.3s}
+.dark{--bg:#121212;--card:#1e1e1e;--text:#f5f5f5}
+.statBox{font-size:14px;margin-top:8px}
+@media(max-width:600px){button{width:100%;margin-bottom:8px}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>30-ДНЕВНЫЙ ПЛАН TRANSFORMATION PRO</h1>
+
+<div class="card">
+<button onclick="toggleTheme()">🌙 Тема</button>
+<button onclick="prevDay()">⬅ Предыдущий день</button>
+<button onclick="nextDay()" class="primary">➡ Следующий день</button>
+<button onclick="resetDay()">♻ Сброс дня</button>
+<h2 id="dayTitle"></h2>
+<div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+<div class="statBox">
+Общий прогресс: <span id="totalPercent">0%</span><br>
+Полностью выполнено дней: <span id="completedDays">0</span> / 30
+</div>
+</div>
+
+<div class="card">
+<h2>Чек-лист</h2>
+<div id="checklist"></div>
+</div>
+
+<div class="card">
+<h2>Питание (1500–1650 ккал)</h2>
+<div id="mealPlan"></div>
+</div>
+
+</div>
+
+<script>
+const checklistItems=[
+"Питание без отклонений",
+"12-15 тыс шагов",
+"Вакуум 3 подхода",
+"Уход за кожей"
+];
+
+const meals=[
+`Завтрак: Овсянка 60г, яйца 2шт, банан 100г<br>Обед: Курица 150г, гречка 70г (сух.), овощи 150г<br>Ужин: Творог 200г, кефир 200мл`,
+`Завтрак: Омлет 3 яйца, хлеб 40г<br>Обед: Рис 70г (сух.), тунец 140г, овощи 150г<br>Ужин: Творог 180г, орехи 15г`,
+`Завтрак: Творог 200г, мёд 10г, яблоко 150г<br>Обед: Картофель 250г, курица 150г, салат 150г<br>Ужин: Кефир 250мл, яйца 2шт`,
+`Завтрак: Овсянка 60г, ягоды 100г<br>Обед: Гречка 70г, курица 150г<br>Ужин: Творог 200г`,
+`Завтрак: Омлет 3 яйца, хлеб 40г<br>Обед: Рис 70г, индейка 150г<br>Ужин: Кефир 250мл, орехи 15г`
+];
+
+let day=parseInt(localStorage.getItem("day"))||1;
+let allProgress=JSON.parse(localStorage.getItem("progressData"))||{};
+
+function render(){
+document.getElementById("dayTitle").innerText=`День ${day} из 30`;
+document.getElementById("mealPlan").innerHTML=meals[(day-1)%5];
+
+if(!allProgress[day]) allProgress[day]={};
+
+const checklistDiv=document.getElementById("checklist");
+checklistDiv.innerHTML="";
+
+checklistItems.forEach(item=>{
+const checked=allProgress[day][item]||false;
+const div=document.createElement("div");
+div.innerHTML=`<label><input type='checkbox' ${checked?"checked":""} onchange='toggleCheck("${item}")'> ${item}</label>`;
+checklistDiv.appendChild(div);
+});
+updateProgress();
+updateTotalStats();
+}
+
+function toggleCheck(id){
+allProgress[day][id]=!allProgress[day][id];
+localStorage.setItem("progressData",JSON.stringify(allProgress));
+updateProgress();
+updateTotalStats();
+}
+
+function updateProgress(){
+const completed=Object.values(allProgress[day]||{}).filter(Boolean).length;
+const percent=Math.round((completed/checklistItems.length)*100);
+document.getElementById("progressBar").style.width=percent+"%";
+}
+
+function updateTotalStats(){
+let totalChecks=0;
+let maxChecks=30*checklistItems.length;
+let fullDays=0;
+
+for(let d=1;d<=30;d++){
+if(allProgress[d]){
+let completed=Object.values(allProgress[d]).filter(Boolean).length;
+totalChecks+=completed;
+if(completed===checklistItems.length) fullDays++;
+}
+}
+
+let percent=Math.round((totalChecks/maxChecks)*100);
+document.getElementById("totalPercent").innerText=percent+"%";
+document.getElementById("completedDays").innerText=fullDays;
+}
+
+function nextDay(){if(day<30){day++;localStorage.setItem("day",day);render();}}
+function prevDay(){if(day>1){day--;localStorage.setItem("day",day);render();}}
+function resetDay(){allProgress[day]={};localStorage.setItem("progressData",JSON.stringify(allProgress));render();}
+function toggleTheme(){document.body.classList.toggle("dark");}
+
+// PWA registration
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('sw.js');
+}
+
+render();
+</script>
+
+<!--
+Для установки как приложение (PWA):
+1. Создай файл manifest.json рядом с этим HTML:
+{
+"name":"30 Day Plan",
+"short_name":"30Plan",
+"start_url":"./",
+"display":"standalone",
+"background_color":"#ffffff",
+"theme_color":"#ff7eb6",
+"icons":[]
+}
+
+2. Создай файл sw.js:
+self.addEventListener('install',e=>{self.skipWaiting();});
+self.addEventListener('fetch',()=>{});
+
+3. Запусти через локальный сервер (например через VS Code Live Server).
+-->
+
+</body>
+</html>

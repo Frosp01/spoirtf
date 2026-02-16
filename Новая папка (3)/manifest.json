@@ -1,0 +1,9 @@
+{
+"name":"30 Day Plan",
+"short_name":"30Plan",
+"start_url":"./",
+"display":"standalone",
+"background_color":"#ffffff",
+"theme_color":"#ff7eb6",
+"icons":[]
+}
